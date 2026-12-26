@@ -26,7 +26,7 @@
 
 **程式裡的名字：** 蓮花在程式裡沿用《太上感應篇》那本的「燈」——進度是 `lightLamp`／`isLit`／`litCount`，CSS 類別是 `.lamp`，設定是 `LAMP_COUNTS`／`TOTAL_LAMPS`。畫面上的字一律是「蓮花」。這樣幾本書的程式可以互相對照，修正可以互相搬。
 
-**Google Analytics：** 還沒有裝。評估 ID 寫在 `js/config.js` 的 `GA_MEASUREMENT_ID`（現在是空字串），Google 代碼放在 `index.html` 的 `<head>`，兩邊要一起改，`tests/html.test.js` 會檢查一致；「關於本書」有 ID 才會多一句說明。資源要開在帳戶 OMILKYWAY.ORG 底下。裝好之後翻頁時 `js/app.js` 會自己送 `page_view`。
+**Google Analytics：** 2026-12-27 裝上，評估 ID `G-EJQSQNG1ZP`，是帳戶 OMILKYWAY.ORG 底下的 `heart-sutra` 資源（資源 ID 571590201）。ID 寫在兩個地方：`js/config.js` 的 `GA_MEASUREMENT_ID`，和 `index.html` 的 `<head>` 裡的 Google 代碼，要一起改，`tests/html.test.js` 會檢查一致；「關於本書」有 ID 才會多一句說明。翻頁時 `js/app.js` 自己送 `page_view`（頁名是標題），第一次載入由 Google 代碼送。讀者抄的字、閱讀進度都不會送出去。
 
 ## 執行
 

@@ -11,7 +11,7 @@ export const BOOK_URL = 'https://edu.omilkyway.org/heart-sutra/';
 
 // Google Analytics 4 的評估 ID。留空字串就代表沒裝，這時 index.html 不能放 Google 代碼，
 // 「關於本書」也不會提到 GA。裝的時候這裡和 index.html 的 <head> 要一起改（tests/html.test.js 會檢查）。
-export const GA_MEASUREMENT_ID = '';
+export const GA_MEASUREMENT_ID = 'G-EJQSQNG1ZP';
 
 // 讀者回饋表單（SuiteDash 的 Support Form，全系列和作品首頁共用同一張）
 export const FEEDBACK_URL = 'https://support.omilkyway.org/frm/zL9XvRKy4Zbcynvq';
