@@ -14,8 +14,10 @@ export function pickVoice(voices) {
 
 // 送給語音引擎唸的寫法。瀏覽器內建的語音會把「般若」唸成「班弱」（用 Windows 的台灣語音實測），
 // 換成同音字「波惹」就唸得對。只影響聲音，畫面上的字不變。
+// 「得」在手機上會被當成「跑得快」的輕聲「得」，又短又小聲；經文裡的「得」都唸ㄉㄜˊ，換成沒有輕聲的「德」。
+// 頓號拿掉：受想行識、眼耳鼻舌身意…一口氣唸過去，中間不停頓。
 // 其他字（揭諦、罣礙、薩婆訶…）同一套語音都唸得對；別的裝置用別的語音，讀音可能不同（「關於本書」有說明）
-const SPOKEN = [['般若', '波惹']];
+const SPOKEN = [['般若', '波惹'], ['得', '德'], ['、', '']];
 export const toSpoken = (text) => SPOKEN.reduce((t, [from, to]) => t.split(from).join(to), String(text || ''));
 
 export function createSpeech({
@@ -51,7 +53,8 @@ export function createSpeech({
   // 斷成一句一句再全部交給瀏覽器排隊：
   // 整段當一句送，Chrome 唸十幾秒會自己斷掉；
   // 等上一句的 onend 才送下一句，有些手機的 onend 不可靠，會唸一句就停。
-  function speak(sentences, { onEnd, onStart } = {}) {
+  // onRound：全部唸完時問一次，回傳 true 就從頭再唸一遍。中途停止、出錯都不會問，所以也用來算「唸完一遍」。
+  function speak(sentences, { onEnd, onStart, onRound } = {}) {
     if (!supported) return;
     stop();
     const list = (sentences || []).filter(Boolean);
@@ -61,22 +64,32 @@ export function createSpeech({
     speaking = true;
     done = onEnd || null;
     const voice = pickVoice(voices());
-    queue = list.map((text, i) => {
+    const roundDone = () => {
+      if (id !== session) return;
+      const again = onRound?.();
+      if (id !== session) return; // 問的時候被停掉了
+      if (again) sayAll(); else finish();
+    };
+    const utterances = () => list.map((text, i) => {
       const u = new Utterance(text);
       u.lang = 'zh-TW';
       if (voice) u.voice = voice;
       u.rate = 0.9;
       if (onStart) u.onstart = () => { if (id === session) onStart(i); };
-      if (i === list.length - 1) u.onend = () => { if (id === session) finish(); };
+      if (i === list.length - 1) u.onend = roundDone;
       u.onerror = () => { if (id === session) stop(); };
       return u;
     });
-    try {
-      awake.on(() => synth.speaking || synth.pending); // 唸的時候螢幕不要自己關掉
-      for (const u of queue) synth.speak(u);
-    } catch {
-      stop();
-    }
+    const sayAll = () => {
+      queue = utterances();
+      try {
+        for (const u of queue) synth.speak(u);
+      } catch {
+        stop();
+      }
+    };
+    awake.on(() => synth.speaking || synth.pending); // 唸的時候螢幕不要自己關掉
+    sayAll();
   }
 
   return {

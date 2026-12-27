@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { loadBookFromDisk, loadSampleBook, SAMPLE, memoryStorage } from './helpers/loadBook.js';
 import { createApp } from '../js/app.js';
@@ -7,6 +7,8 @@ import { createStore } from '../js/state.js';
 import { createDaily } from '../js/daily.js';
 import { createReads } from '../js/reads.js';
 import { createSpeech } from '../js/speech.js';
+import { createRecording } from '../js/recording.js';
+import { fakeAudio } from './helpers/fakeAudio.js';
 import { chapterRaw, pages } from '../js/book.js';
 import { landStops } from '../js/ui/landView.js';
 import {
@@ -26,7 +28,7 @@ function fakeSpeech() {
 }
 
 let root; let store; let daily; let reads; let app;
-function boot({ speech = noSpeech(), storage = memoryStorage(), dailyStorage = memoryStorage(), hash = '', book: which = book } = {}) {
+function boot({ speech = noSpeech(), recording, storage = memoryStorage(), dailyStorage = memoryStorage(), hash = '', book: which = book } = {}) {
   app?.destroy(); // 上一個測試的 app 不要留在頁面上繼續聽鍵盤
   window.location.hash = hash;
   root = document.createElement('div');
@@ -36,7 +38,7 @@ function boot({ speech = noSpeech(), storage = memoryStorage(), dailyStorage = m
   store = createStore(storage);
   daily = createDaily(dailyStorage, now);
   reads = createReads(memoryStorage(), now);
-  app = createApp({ root, book: which, store, daily, reads, speech, win: window });
+  app = createApp({ root, book: which, store, daily, reads, speech, recording, win: window });
   app.render();
   return app;
 }
@@ -131,6 +133,10 @@ describe('封面', () => {
     lightPage(3);
     app.go('');
     expect($('.cover-progress').textContent).toBe('蓮花 3／34');
+  });
+  // 2026-12-27 書的主人：我們不是專門解經的法師，要聲明內容僅供參考
+  it('封面有一行「僅供參考」，不必點進「關於本書」才看得到', () => {
+    expect($('.cover-note').textContent).toBe('白話和註解僅供參考，經義請以經文和古註為準。');
   });
   it('下面有目錄、每日照見、關於本書三個連結', () => {
     expect(texts('.cover-links button')).toEqual(['目錄', '每日照見', '關於本書']);
@@ -524,7 +530,8 @@ describe('朗讀', () => {
     app.go('ch/3');
     const btn = $('.btn-speak');
     btn.click();
-    expect(spoken.map((u) => u.text)).toEqual(book.chapters[2].items.map((it) => it.raw));
+    expect(spoken.map((u) => u.text)).toEqual(book.chapters[2].items.map((it) => it.raw.replaceAll('、', '')));
+    expect(texts('.lamp-row .raw').join('')).toContain('受、想、行、識'); // 經文頁的字照舊有頓號，看得出是哪幾樣
     expect(btn.getAttribute('aria-pressed')).toBe('true');
     btn.click();
     expect(speech.isSpeaking()).toBe(false);
@@ -662,10 +669,17 @@ describe('比喻配對', () => {
 });
 
 describe('全文讀誦', () => {
+  // 2026-12-27 書的主人：全文讀誦的這幾句中間不要有頓號
+  it('受想行識、眼耳鼻舌身意…中間沒有頓號', () => {
+    app.go('read');
+    const all = texts('.read-line .raw').join('');
+    expect(all).not.toContain('、');
+    for (const s of ['受想行識，亦復如是。', '無受想行識；', '無眼耳鼻舌身意；', '無色聲香味觸法；', '無苦集滅道；']) expect(all, s).toContain(s);
+  });
   it('整部經從經題到咒語，一字不漏、照順序；每一小句一行', () => {
     app.go('read');
     expect($('.read h1').textContent).toBe('全文讀誦');
-    expect(texts('.read-line .raw').join('')).toBe(book.chapters.map(chapterRaw).join(''));
+    expect(texts('.read-line .raw').join('')).toBe(book.chapters.map(chapterRaw).join('').replaceAll('、', ''));
     expect($$('.read-line')).toHaveLength(LAMP_COUNTS.reduce((a, b) => a + b, 0));
     expect($('.read-by').textContent).toBe(SOURCE.byline);
   });
@@ -687,7 +701,7 @@ describe('全文讀誦', () => {
     boot({ speech });
     app.go('read');
     $('.btn-speak').click();
-    expect(spoken.map((u) => u.text).join('')).toBe(book.chapters.map(chapterRaw).join('').replaceAll('般若', '波惹'));
+    expect(spoken.map((u) => u.text).join('')).toBe(book.chapters.map(chapterRaw).join('').replaceAll('般若', '波惹').replaceAll('得', '德').replaceAll('、', ''));
     expect(spoken).toHaveLength(34);
     spoken[5].onstart();
     expect($$('.read-line').findIndex((n) => n.classList.contains('speaking'))).toBe(5);
@@ -707,6 +721,185 @@ describe('全文讀誦', () => {
     $('.read-msg button').click();
     expect(window.location.hash).toBe('#/daily');
     expect($$('.daily-item input')[0].checked).toBe(true);
+  });
+});
+
+describe('全文讀誦：朗讀唸完自動記一遍、連續唸幾分鐘', () => {
+  const min = (m) => $(`[data-action="read-min-${m}"]`);
+  let spoken; let speech;
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 25, 12) });
+    ({ speech, spoken } = fakeSpeech());
+    boot({ speech });
+    app.go('read');
+  });
+  afterEach(() => { vi.useRealTimers(); });
+  // 把目前排著的這一遍唸完，花 secs 秒
+  const playRound = (secs = 80) => {
+    const last = spoken.at(-1);
+    vi.setSystemTime(Date.now() + secs * 1000);
+    last.onend();
+  };
+
+  it('平常唸一遍就停；整份唸完，遍數自動加一，「每日照見」的讀誦也勾起來', () => {
+    expect(min(0).getAttribute('aria-pressed')).toBe('true');
+    $('.btn-speak').click();
+    expect(reads.total()).toBe(0);
+    playRound();
+    expect($('.read-count').textContent).toBe('今天 1 遍　一共 1 遍');
+    expect(daily.today()[0]).toBe(true);
+    expect($('.read-msg').hidden).toBe(false);
+    expect($('.read-msg').textContent).toContain('自動記下來了');
+    expect($('.btn-speak').textContent).toBe('朗讀');
+    expect(spoken).toHaveLength(34);
+  });
+  it('唸到一半停止或翻頁，不加', () => {
+    $('.btn-speak').click();
+    spoken[10].onstart();
+    $('.btn-speak').click();
+    $('.btn-speak').click();
+    app.go('copy');
+    playRound();
+    expect(reads.total()).toBe(0);
+    expect(daily.today()[0]).toBe(false);
+  });
+  it('選 3 分鐘：唸完接著再唸，按鈕寫第幾遍；滿 3 分鐘，唸完那一遍才停，每一遍都記', () => {
+    min(3).click();
+    expect(min(3).getAttribute('aria-pressed')).toBe('true');
+    expect(min(0).getAttribute('aria-pressed')).toBe('false');
+    $('.btn-speak').click();
+    expect($('.btn-speak').textContent).toBe('停止朗讀');
+    playRound(95);
+    expect($('.btn-speak').textContent).toBe('停止朗讀（第 2 遍）');
+    expect(spoken).toHaveLength(68);
+    expect($('.read-count').textContent).toBe('今天 1 遍　一共 1 遍');
+    playRound(95);
+    expect(speech.isSpeaking()).toBe(false);
+    expect($('.btn-speak').textContent).toBe('朗讀');
+    expect($('.read-count').textContent).toBe('今天 2 遍　一共 2 遍');
+    expect($$('.read-line.speaking')).toHaveLength(0);
+  });
+  it('唸到一半改成「一遍」：唸完這一遍就停', () => {
+    min(10).click();
+    $('.btn-speak').click();
+    playRound();
+    expect(speech.isSpeaking()).toBe(true);
+    min(0).click();
+    playRound();
+    expect(speech.isSpeaking()).toBe(false);
+    expect(reads.total()).toBe(2);
+  });
+  it('選了幾分鐘，換頁回來還記得；選了才出現一行說明', () => {
+    expect($('.read-time-note').hidden).toBe(true);
+    min(5).click();
+    expect($('.read-time-note').hidden).toBe(false);
+    expect($('.read-time-note').textContent).toContain('滿 5 分鐘');
+    app.go('ch/2'); app.go('read');
+    expect(min(5).getAttribute('aria-pressed')).toBe('true');
+    expect($('.read-time-note').hidden).toBe(false);
+  });
+  it('語音壞掉、一送出去就說唸完：不加遍數，也不會一直重來', () => {
+    min(10).click();
+    $('.btn-speak').click();
+    playRound(1);
+    expect(reads.total()).toBe(0);
+    expect(speech.isSpeaking()).toBe(false);
+  });
+  it('不支援朗讀的瀏覽器：沒有分鐘數可以選，也不說會自動加', () => {
+    expect($('.read').textContent).toContain('會自動加一遍');
+    boot();
+    app.go('read');
+    expect(min(3)).toBeNull();
+    expect($('.read-time-note')).toBeNull();
+    expect($('.read').textContent).not.toContain('會自動加一遍');
+  });
+});
+
+// 2026-12-27 書的主人選了「男聲1」：全文讀誦放事先錄好的聲音，不用裝置內建的語音
+describe('全文讀誦：放錄音', () => {
+  const reading = JSON.parse(readFileSync('js/data/reading.json', 'utf8'));
+  const btn = () => $('.btn-speak');
+  let fake; let recording;
+  const start = (more = {}) => {
+    fake = fakeAudio();
+    recording = createRecording({ reading, makeAudio: fake.makeAudio, awake: { on() {}, off() {} } });
+    boot({ recording, ...more });
+    app.go('read');
+  };
+
+  it('按「朗讀」放錄音，不用裝置的語音；載入時說一聲，唸到哪一句就亮哪一句', () => {
+    const { speech, spoken } = fakeSpeech();
+    start({ speech });
+    btn().click();
+    expect(btn().textContent).toBe('載入中…');
+    fake.audio.ready();
+    expect(btn().textContent).toBe('停止朗讀');
+    expect(spoken).toHaveLength(0);
+    fake.audio.at(reading.lines[12].at + 0.1);
+    expect(texts('.read-line.speaking .raw')).toEqual(['無眼耳鼻舌身意；']);
+    btn().click();
+    expect(fake.audio.paused).toBe(true);
+    expect(btn().textContent).toBe('朗讀');
+    expect(btn().getAttribute('aria-pressed')).toBe('false');
+    expect($$('.read-line.speaking')).toHaveLength(0);
+    expect(reads.total()).toBe(0);
+  });
+  it('唸完整份自動加一遍；選了幾分鐘就從頭再放', () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 25, 12) });
+    try {
+      start();
+      $('[data-action="read-min-3"]').click();
+      btn().click();
+      vi.setSystemTime(Date.now() + 133000);
+      fake.audio.end();
+      fake.audio.ready();
+      expect(btn().textContent).toBe('停止朗讀（第 2 遍）');
+      expect(reads.total()).toBe(1);
+      vi.setSystemTime(Date.now() + 133000);
+      fake.audio.end();
+      expect(btn().textContent).toBe('朗讀');
+      expect(reads.total()).toBe(2);
+    } finally { vi.useRealTimers(); }
+  });
+  it('翻頁就停', () => {
+    start();
+    btn().click();
+    app.go('copy');
+    expect(recording.isPlaying()).toBe(false);
+    expect(fake.audio.paused).toBe(true);
+  });
+  it('瀏覽器沒有內建語音（有些 App 裡開的網頁），全文讀誦照樣可以聽；經文頁沒有朗讀', () => {
+    start();
+    expect(btn()).toBeTruthy();
+    expect($('[data-action="read-min-3"]')).toBeTruthy();
+    app.go('ch/3');
+    expect(btn()).toBeNull();
+  });
+  it('錄音放不出來：按鈕寫清楚，再按一次改用裝置的語音', () => {
+    const { speech, spoken } = fakeSpeech();
+    start({ speech });
+    btn().click();
+    fake.audio.fail();
+    expect(btn().textContent).toBe('錄音放不出來，改用裝置的聲音');
+    expect(btn().getAttribute('aria-pressed')).toBe('false');
+    btn().click();
+    expect(spoken).toHaveLength(34);
+    expect(btn().textContent).toBe('停止朗讀');
+    btn().click();
+    expect(btn().textContent).toBe('朗讀');
+  });
+  it('錄音放不出來、裝置也沒有語音：可以再試一次', () => {
+    start();
+    btn().click();
+    fake.audio.fail();
+    expect(btn().textContent).toBe('錄音放不出來，再試一次');
+    btn().click();
+    expect(fake.made).toHaveLength(2);
+    expect(recording.isPlaying()).toBe(true);
+  });
+  it('關於本書寫明：錄音是 AI 合成的，不是真人，也不是法師', () => {
+    app.go('about');
+    expect($('.about').textContent).toMatch(/「全文讀誦」的朗讀是先錄好的，聲音由 AI 合成，不是真人/);
   });
 });
 
@@ -957,6 +1150,11 @@ describe('關於本書', () => {
   });
   it('講清楚哪些是編者自己寫的、哪些沒有做', () => {
     for (const s of ['編者', '沒有引用現代人的註解', '梵文本', 'AI', 'CBETA']) expect(text(), s).toContain(s);
+  });
+  it('一進來先看到「內容僅供參考」：不是法師，義理以經文和古註為準，可以請教師長', () => {
+    const first = $('.about-sec');
+    expect(first.querySelector('h2').textContent).toBe('內容僅供參考');
+    for (const s of ['不是專門講解佛經的法師', '白話', '註解', '僅供參考', '請以經文和古註為準', '請教']) expect(first.textContent, s).toContain(s);
   });
   it('不再提已經拿掉的情境題', () => {
     expect(text()).not.toMatch(/情境|生活裡/);

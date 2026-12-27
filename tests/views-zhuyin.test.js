@@ -223,13 +223,13 @@ describe('全文讀誦的注音', () => {
     expect(marks()).toBe('關');
     expect(prefsStorage.getItem(PREFS_KEY)).toBeNull(); // 只是預設，不替讀者寫進偏好
   });
-  it('每個字的注音和經文頁一樣；拿掉注音，全文一字不差', () => {
+  it('每個字的注音和經文頁一樣（這一頁沒有頓號，讀音也不能跟著變）；拿掉注音，全文一字不差', () => {
     app.go('read');
     const nodes = $$('.read-line .raw');
     expect(nodes).toHaveLength(allItems.length);
     nodes.forEach((node, i) => {
       const want = annotateForDisplay(allItems[i].raw, zhuyin).filter((r) => r !== null);
-      expect(baseText(node)).toBe(allItems[i].raw);
+      expect(baseText(node)).toBe(allItems[i].raw.replaceAll('、', ''));
       expect(shownReadings(node).map(([, r]) => r), allItems[i].raw).toEqual(want);
     });
   });
@@ -343,7 +343,7 @@ describe('注音開關的狀態會被記住', () => {
     }
     app.go('read');
     expect(toggle()).toBeNull();
-    expect($$('.read-line .raw').map((n) => n.textContent).join('')).toBe(allItems.map((it) => it.raw).join(''));
+    expect($$('.read-line .raw').map((n) => n.textContent).join('')).toBe(allItems.map((it) => it.raw).join('').replaceAll('、', ''));
   });
 });
 
@@ -664,6 +664,11 @@ describe('經文在停頓的地方換行', () => {
       expect(words('得阿耨多羅三藐三菩提。', [], on)).toEqual(['阿耨多羅', '三藐', '三菩提']);
       expect(words('無眼界，乃至無意識界；', [], on)).toEqual(['意識界']);
       expect(words('無眼、耳、鼻、舌、身、意；', [], on)).toEqual(['舌、身、意']);
+      // 全文讀誦沒有頓號，斷行的地方要一樣
+      expect(words('無眼耳鼻舌身意；', [], on)).toEqual(['舌身意']);
+      expect(words('無色聲香味觸法；', [], on)).toEqual(['無色', '味觸法']);
+      expect(words('無苦集滅道；', [], on)).toEqual(['滅道']);
+      expect(words('受想行識，亦復如是。', [], on)).toEqual(['行識']);
       expect(words('心無罣礙；', [], on)).toEqual([]);
     }
   });

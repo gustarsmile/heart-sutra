@@ -196,6 +196,19 @@ describe('朗讀的時候螢幕不關', () => {
     await settle();
     expect(s.isOn()).toBe(false);
   });
+  it('連續唸好幾遍，中間不會放掉', async () => {
+    const { s, spoken, speech } = setup();
+    const again = [true, false];
+    speech.speak(['一。'], { onRound: () => again.shift() });
+    await settle();
+    spoken[0].onend();
+    await settle();
+    expect(s.isOn()).toBe(true);
+    expect(s.nav.wakeLock.asked).toBe(1);
+    spoken[1].onend();
+    await settle();
+    expect(s.isOn()).toBe(false);
+  });
   it('按停止、翻頁（都是 stop）就放掉', async () => {
     const { s, speech } = setup();
     speech.speak(['一。', '二。']);

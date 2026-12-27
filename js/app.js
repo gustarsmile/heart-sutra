@@ -51,9 +51,10 @@ function detectEmbedded(win) {
   try { return win.self !== win.top; } catch { return true; }
 }
 
+// recording 是全文讀誦的錄音（js/recording.js），沒有就用裝置內建的語音；
 // zhuyin 是注音資料（js/data/zhuyin.json），沒有就沒有「標音」開關；prefs、reads、copying 沒給就用不保存的
 export function createApp({
-  root, book, store, daily, speech, zhuyin = null, prefs = createPrefs(null), reads = createReads(null), copying = createCopying(null),
+  root, book, store, daily, speech, recording = null, zhuyin = null, prefs = createPrefs(null), reads = createReads(null), copying = createCopying(null),
   win = globalThis.window, embedded = detectEmbedded(win),
 }) {
   const doc = root.ownerDocument;
@@ -87,7 +88,7 @@ export function createApp({
 
   const resume = () => resumeRoute(book.chapters, store);
   const ctx = {
-    book, store, daily, reads, copying, speech, zhuyin, prefs, go, refreshTopbar, embedded,
+    book, store, daily, reads, copying, speech, recording, zhuyin, prefs, go, refreshTopbar, embedded,
     onRefresh: (fn) => { onRefresh = fn; },
     routeTitle: (route) => routeTitle(book, route),
     resume,
@@ -98,6 +99,7 @@ export function createApp({
 
   function render() {
     speech.stop(); // 翻頁就停止朗讀
+    recording?.stop();
     const r = parseRoute(win.location.hash, book.chapters.length);
     current = r.route;
     onRefresh = null;

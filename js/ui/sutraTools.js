@@ -15,9 +15,12 @@ function keepInView(node) {
 
 // 朗讀：lines 是 [{ raw, node }]，一句一句唸，唸到哪一句就把那一句的 node 標成 .speaking。
 // follow：跟著捲動（全文讀誦用；經文頁很短，不必）
-export function speakButton(ctx, lines, { follow = false } = {}) {
+// onBegin：按下去開始唸。onRound：整份唸完一遍，回傳 true 就接著再唸一遍
+// recording：有錄音就放錄音（全文讀誦），放不出來再改用裝置內建的語音
+export function speakButton(ctx, lines, { follow = false, onBegin, onRound, recording = null } = {}) {
   const { speech } = ctx;
-  if (!speech.supported) return null;
+  let tape = recording?.supported ? recording : null;
+  if (!tape && !speech.supported) return null;
   const b = button('朗讀', 'btn small btn-speak');
   b.setAttribute('aria-pressed', 'false');
   let now = null;
@@ -28,18 +31,38 @@ export function speakButton(ctx, lines, { follow = false } = {}) {
   };
   const idle = () => { mark(null); b.textContent = '朗讀'; b.setAttribute('aria-pressed', 'false'); };
   b.addEventListener('click', () => {
-    if (speech.isSpeaking()) { speech.stop(); return; } // stop 會觸發 onEnd → idle
+    if (tape?.isPlaying()) { tape.stop(); return; } // stop 會觸發 onEnd → idle
+    if (speech.isSpeaking()) { speech.stop(); return; }
     // Chrome 的語音清單載入後才知道有沒有中文語音；確定沒有就直說，不要讓人按了沒反應
-    if (speech.voicesLoaded() && !speech.hasVoice()) {
+    if (!tape && speech.voicesLoaded() && !speech.hasVoice()) {
       b.textContent = '這個裝置沒有中文語音';
       b.disabled = true;
       return;
     }
-    b.textContent = '停止朗讀';
+    let round = 1;
+    const label = () => { b.textContent = round === 1 ? '停止朗讀' : `停止朗讀（第 ${round} 遍）`; };
+    label();
     b.setAttribute('aria-pressed', 'true');
-    speech.speak(lines.map((l) => toSpoken(l.raw)), {
+    onBegin?.();
+    const handlers = {
       onEnd: idle,
+      onRound: () => {
+        const again = Boolean(onRound?.());
+        if (again) { round += 1; label(); }
+        return again;
+      },
       onStart: (i) => { mark(lines[i].node); if (follow) keepInView(lines[i].node); },
+    };
+    if (!tape) { speech.speak(lines.map((l) => toSpoken(l.raw)), handlers); return; }
+    b.textContent = '載入中…';
+    tape.play({
+      ...handlers,
+      onReady: label,
+      // 不能自己接著改用語音：iPhone 只准在按下按鈕的當下開始唸，所以請人再按一次
+      onFail: () => {
+        if (speech.supported) tape = null;
+        b.textContent = `錄音放不出來，${tape ? '再試一次' : '改用裝置的聲音'}`;
+      },
     });
   });
   return b;

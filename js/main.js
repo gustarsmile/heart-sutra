@@ -2,6 +2,7 @@ import { loadBook } from './book.js';
 import { createStore } from './state.js';
 import { createDaily } from './daily.js';
 import { createSpeech } from './speech.js';
+import { createRecording, loadReading } from './recording.js';
 import { createApp } from './app.js';
 import { createPrefs } from './prefs.js';
 import { createReads } from './reads.js';
@@ -33,11 +34,11 @@ function showError(err) {
 }
 
 // 不用 top-level await：舊一點的 iPhone（iOS 14）不支援
-// 注音資料和書一起載（讀不到也不礙事：loadZhuyin 會回 null，只是少了「標音」開關）
-Promise.all([loadBook(), loadZhuyin()])
-  .then(([book, zhuyin]) => {
+// 注音資料、錄音的時間表和書一起載（讀不到也不礙事：會回 null，只是少了「標音」開關、朗讀改用裝置內建的語音）
+Promise.all([loadBook(), loadZhuyin(), loadReading()])
+  .then(([book, zhuyin, reading]) => {
     createApp({
-      root, book, zhuyin, store: createStore(), daily: createDaily(), reads: createReads(), copying: createCopying(), speech: createSpeech(), prefs: createPrefs(),
+      root, book, zhuyin, store: createStore(), daily: createDaily(), reads: createReads(), copying: createCopying(), speech: createSpeech(), recording: createRecording({ reading }), prefs: createPrefs(),
     }).render();
   })
   .catch(showError);

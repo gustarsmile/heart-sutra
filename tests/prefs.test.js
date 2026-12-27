@@ -77,12 +77,30 @@ describe('閱讀偏好：抄寫時底下的字', () => {
   });
 });
 
+describe('閱讀偏好：連續朗讀幾分鐘', () => {
+  it('預設只唸一遍；選了會記住', () => {
+    const storage = memoryStorage();
+    expect(createPrefs(storage).getReadMinutes()).toBe(0);
+    createPrefs(storage).setReadMinutes(5);
+    expect(createPrefs(storage).getReadMinutes()).toBe(5);
+  });
+  it('只認一遍、3、5、10 分鐘：別的數字（例如存檔被改成 600）一律當成一遍', () => {
+    for (const junk of [600, 11, -3, '5', null, undefined, NaN, true]) {
+      const p = createPrefs(memoryStorage());
+      p.setReadMinutes(10);
+      p.setReadMinutes(junk);
+      expect(p.getReadMinutes(), String(junk)).toBe(0);
+      expect(createPrefs(memoryStorage({ [PREFS_KEY]: JSON.stringify({ v: 1, readMinutes: junk }) })).getReadMinutes()).toBe(0);
+    }
+  });
+});
+
 describe('閱讀偏好：存檔', () => {
   it('存在 xinjingPrefs.v1 這個鍵（同一個網域底下還有別本書，各存各的；書上線之後不能再改）', () => {
     const storage = memoryStorage();
     createPrefs(storage).setMarks('pinyin');
     expect(PREFS_KEY).toBe('xinjingPrefs.v1');
-    expect(JSON.parse(storage.getItem('xinjingPrefs.v1'))).toEqual({ v: 1, marks: 'pinyin', readPlain: false, guide: 'show' });
+    expect(JSON.parse(storage.getItem('xinjingPrefs.v1'))).toEqual({ v: 1, marks: 'pinyin', readPlain: false, guide: 'show', readMinutes: 0 });
   });
   // 2026-12-26 以前只有注音，存的是 { zhuyin: true／false／null }
   it('試讀時存下的舊寫法讀得懂：開著注音的還是注音，關掉的還是關，沒動過的還是照各頁的預設', () => {

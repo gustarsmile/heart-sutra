@@ -48,6 +48,20 @@ describe('toSpoken：送給語音引擎唸的寫法', () => {
     expect(toSpoken('依般若波羅蜜多故，般若')).toBe('依波惹波羅蜜多故，波惹');
     expect(toSpoken('心無罣礙；')).toBe('心無罣礙；');
   });
+  // 2026-12-27 書的主人：受想行識、眼耳鼻舌身意這些，唸的時候中間不要停頓
+  it('頓號拿掉，並列的詞一口氣唸過去；逗號、分號照樣停', () => {
+    expect(toSpoken('受、想、行、識，亦復如是。')).toBe('受想行識，亦復如是。');
+    expect(toSpoken('無眼、耳、鼻、舌、身、意；')).toBe('無眼耳鼻舌身意；');
+  });
+  // 2026-12-27 書的主人用手機聽：「無智亦無得」的「得」又短又小聲，被當成「跑得快」的輕聲「得」
+  it('「得」換成同音的「德」，才不會被唸成輕聲；經文裡的「得」全部都唸ㄉㄜˊ，所以整個換沒有問題', () => {
+    expect(toSpoken('無智亦無得。')).toBe('無智亦無德。');
+    expect(toSpoken('以無所得故，')).toBe('以無所德故，');
+    expect(toSpoken('得阿耨多羅三藐三菩提。')).toBe('德阿耨多羅三藐三菩提。');
+    const chapters = JSON.parse(readFileSync('js/data/chapters.json', 'utf8'));
+    const de = chapters.flatMap((c) => c.items).filter((it) => it.raw.includes('得'));
+    expect(de.map((it) => it.raw)).toHaveLength(3); // 只有上面這三處；經文多了別的「得」，要先確認讀音
+  });
   it('只換送去唸的，書上的字不換：資料裡沒有「波惹」', () => {
     for (const f of ['chapters', 'glossary', 'match', 'daily', 'land']) expect(readFileSync(`js/data/${f}.json`, 'utf8'), f).not.toContain('波惹');
   });
@@ -164,6 +178,60 @@ describe('createSpeech', () => {
     synth.speak = () => { throw new Error('not allowed'); };
     const s = createSpeech({ synth, Utterance: FakeUtterance });
     expect(() => s.speak(['一。'])).not.toThrow();
+    expect(s.isSpeaking()).toBe(false);
+  });
+});
+
+describe('createSpeech：唸完再唸一遍（onRound）', () => {
+  function setup(answers) {
+    const synth = fakeSynth();
+    const s = createSpeech({ synth, Utterance: FakeUtterance });
+    const log = [];
+    s.speak(['一。', '二。'], {
+      onRound: () => { log.push('round'); return answers.shift(); },
+      onEnd: () => log.push('end'),
+      onStart: (i) => log.push(i),
+    });
+    return { synth, s, log };
+  }
+  it('最後一句唸完問一次：說要就從頭再唸，說不要才結束', () => {
+    const { synth, s, log } = setup([true, false]);
+    synth.finish(0);
+    expect(log).toEqual([]);
+    synth.finish(1);
+    expect(log).toEqual(['round']);
+    expect(s.isSpeaking()).toBe(true);
+    expect(synth.spoken.map((u) => u.text)).toEqual(['一。', '二。', '一。', '二。']);
+    synth.start(2);
+    synth.finish(3);
+    expect(log).toEqual(['round', 0, 'round', 'end']);
+    expect(s.isSpeaking()).toBe(false);
+    expect(synth.spoken).toHaveLength(4);
+  });
+  it('中途停止、出錯，都不算唸完一遍', () => {
+    const a = setup([true]);
+    a.s.stop();
+    a.synth.finish(1);
+    expect(a.log).toEqual(['end']);
+    const b = setup([true]);
+    b.synth.fail(1);
+    b.synth.finish(1);
+    expect(b.log).toEqual(['end']);
+  });
+  it('第二遍唸到一半按停止，就停下來', () => {
+    const { synth, s, log } = setup([true, true]);
+    synth.finish(1);
+    s.stop();
+    synth.finish(3);
+    expect(log).toEqual(['round', 'end']);
+    expect(synth.spoken).toHaveLength(4);
+  });
+  it('問的時候就被停掉（例如剛好翻頁）：不會又唸起來', () => {
+    const synth = fakeSynth();
+    const s = createSpeech({ synth, Utterance: FakeUtterance });
+    s.speak(['一。'], { onRound: () => { s.stop(); return true; } });
+    synth.finish(0);
+    expect(synth.spoken).toHaveLength(1);
     expect(s.isSpeaking()).toBe(false);
   });
 });
