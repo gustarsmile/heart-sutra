@@ -1,4 +1,5 @@
 // 朗讀：包一層瀏覽器內建的 speechSynthesis。不支援的環境全部靜默。
+import { createWakeLock } from './wakeLock.js';
 
 const norm = (v) => String(v?.lang || '').toLowerCase().replace(/_/g, '-');
 // Android Chrome 回報的是 zh_TW_#Hant 這種帶尾巴的寫法，所以 -tw 後面允許再接東西
@@ -17,7 +18,9 @@ export function pickVoice(voices) {
 const SPOKEN = [['般若', '波惹']];
 export const toSpoken = (text) => SPOKEN.reduce((t, [from, to]) => t.split(from).join(to), String(text || ''));
 
-export function createSpeech({ synth = globalThis.speechSynthesis, Utterance = globalThis.SpeechSynthesisUtterance } = {}) {
+export function createSpeech({
+  synth = globalThis.speechSynthesis, Utterance = globalThis.SpeechSynthesisUtterance, awake = createWakeLock(),
+} = {}) {
   const supported = Boolean(synth && Utterance);
   // session：每次 speak／stop 就換一個號碼。被取消的句子晚到的事件拿著舊號碼，會被忽略
   let session = 0;
@@ -32,6 +35,7 @@ export function createSpeech({ synth = globalThis.speechSynthesis, Utterance = g
     session += 1;
     speaking = false;
     queue = [];
+    awake.off();
     const cb = done;
     done = null;
     cb?.();
@@ -68,6 +72,7 @@ export function createSpeech({ synth = globalThis.speechSynthesis, Utterance = g
       return u;
     });
     try {
+      awake.on(() => synth.speaking || synth.pending); // 唸的時候螢幕不要自己關掉
       for (const u of queue) synth.speak(u);
     } catch {
       stop();

@@ -49,9 +49,12 @@ npx vitest run     # 全部測試
   src="https://edu.omilkyway.org/heart-sutra/"
   title="心經互動電子書"
   style="width: 100%; max-width: 560px; height: 820px; border: 0; border-radius: 8px; display: block; margin: 0 auto;"
-  loading="lazy">
+  loading="lazy"
+  allow="screen-wake-lock">
 </iframe>
 ```
+
+`allow="screen-wake-lock"` 不能省：朗讀的時候書會請手機不要自動關螢幕，嵌在別的網站裡，要那個網頁寫了這一句才有用。沒寫也不會壞，只是螢幕照樣會關，朗讀跟著斷。
 
 iframe 裡的進度和直接開網址的進度是分開的兩份，而且 iPhone 的 Safari 關掉之後，嵌入頁面裡存的進度就沒了。所以旁邊最好再放一個「全螢幕開啟」的連結；書的封面在被嵌入時也會自己顯示這個提醒。
 
@@ -64,6 +67,7 @@ js/state.js     閱讀進度（蓮花、配對、大船走了幾步）
 js/daily.js     每日照見（含累計）
 js/reads.js     全文讀誦唸了幾遍
 js/speech.js    朗讀              js/router.js  hash ↔ 路由
+js/wakeLock.js  朗讀的時候請螢幕不要自動關
 js/storage.js   localStorage 的安全包裝
 js/prefs.js     閱讀偏好（標音：關、注音、拼音；全文讀誦的白話；抄寫時底下的字）
 js/copybook.js  抄寫的字帖：268 個字的順序、分成哪幾小段、在經卷上的位置（純函式）
@@ -216,6 +220,7 @@ node content-src/zhuyin-spot.mjs --all # 把全文連同注音印出來，從頭
 - `.clause`（一小段經文，`inline-block`）一定要有 `max-width: 100%`，不然長的句子在 Safari 會衝出右邊；Chrome 看不出來。
 - `text-wrap: balance` 不要用在會隱藏、再顯示的字上：Safari 把剛顯示出來的「觀自在菩薩」排成「觀／自在菩薩」（WebKit 18.2 量到的）。抄寫頁是自己先分好要從哪裡斷（`js/ui/copyView.js` 的 `halfway`）。經文的長句還在用，量過沒有這個問題。
 - 抄寫的格子：`touch-action: none` 和不 passive 的 `touchstart` 兩個都留著，是為了寫字時頁面不跟著捲、不跳出選字的選單。Chrome 用真的觸控事件試過；真的 iPhone 上，書的主人 2026-12-27 從預覽頁試過，可以。
+- 朗讀時請螢幕不要關（`js/wakeLock.js`）：一定要在按下按鈕的當下提出，前面不能先 `await` 別的東西，不然 Safari 會拒絕。用 Playwright 量的時候，紀錄器要掛在 `WakeLock.prototype.request`，掛在 `navigator.wakeLock` 上，WebKit 會把它回收掉，看起來就像沒有提出。
 - `text-decoration: underline dotted` 的縮寫 Safari 不認，要分成 `text-decoration` 和 `text-decoration-style` 兩行寫。
 
 ## 插圖
