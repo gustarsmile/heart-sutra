@@ -23,7 +23,7 @@ function lampsBlock(ch, ctx, lines) {
   const count = el('span', 'lamp-count');
   box.appendChild(append(el('div', 'lamps-head'), el('p', 'hint', '點一朵蓮花，看那一句的白話。'), count));
 
-  // 全部點開之後只說一聲，請讀者往下讀。不放去「到彼岸」的連結：中途被帶走會打斷閱讀，小船的進度讀完再看
+  // 全部點開之後只說一聲，請讀者往下讀。不放去「到彼岸」的連結：中途被帶走會打斷閱讀，大船的進度讀完再看
   const done = el('p', 'lamps-done', `〈${ch.title}〉的蓮花全部開了。往下還有「${ch.image.label}」和註解。`);
   const refresh = () => {
     count.textContent = `點開 ${store.litCount(ch.id)}／${total}`;

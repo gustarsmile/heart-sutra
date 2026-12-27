@@ -35,12 +35,12 @@ export const COVER_ALT = '月夜的蓮花池：觀自在菩薩端坐在粉紅色
 // 全文抄寫：經題 8 字＋正文 260 字，標點不抄
 export const COPY_TOTAL = 268;
 
-// 「到彼岸」頁：河的地圖、去背的小船、全部讀完後的合照
+// 「到彼岸」頁：河的地圖、去背的大船、全部讀完後的合照
 export const RIVER_ART = 'land-river.webp';
 export const RIVER_ALT = '一條寬闊平靜的大河：下面是夜色裡亮著燈的小村子和木頭碼頭，上面是陽光下金頂的樓閣和開滿花的樹';
 export const BOAT_ART = 'boat.webp';
 export const ARRIVE_ART = 'arrive.webp';
-export const ARRIVE_ALT = '大家都到了對岸：觀自在菩薩合掌微笑，兩個孩子高興得跳起來，老爺爺和老奶奶牽著手，玄奘大師牽著馬揮手，小狗、小貓和三隻彩色的小妖怪也一起笑著，旁邊停著紅色的小船，天上有彩虹';
+export const ARRIVE_ALT = '大家都到了對岸：觀自在菩薩合掌微笑，兩個孩子高興得跳起來，老爺爺和老奶奶牽著手，玄奘大師牽著馬揮手，小狗、小貓和三隻彩色的小妖怪也一起笑著，旁邊停著金色屋頂的大木船，天上有彩虹';
 
 // 正文底本資訊（顯示在封面與「關於本書」）
 export const SOURCE = {

@@ -1,6 +1,6 @@
 // art-src/ 的原圖（不進 repo）→ assets/art/ 的 webp：
 //   1. ART_MANIFEST：橫圖縮成 1024 寬，直的河和十二因緣的方圖縮成 800 寬
-//   2. 小船：原圖是純綠色背景，把綠色去掉變成透明
+//   2. 大船：原圖是純綠色背景，把綠色去掉變成透明
 //   3. THUMBS：從各頁的插圖裁出「比喻配對」用的小圖
 //   4. 社群分享預覽圖 assets/og.png（1200×630，從封面裁）
 // 用法：node scripts/optimize-art.mjs          全部重做

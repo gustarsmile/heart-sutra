@@ -42,7 +42,7 @@ describe('蓮花', () => {
   });
 });
 
-describe('小船走了幾步 stopsDone()', () => {
+describe('大船走了幾步 stopsDone()', () => {
   it('讀完一頁走一步；「比喻配對」完成也走一步；全部做完是 12 步', () => {
     const s = createStore(memoryStorage());
     expect(s.stopsDone(chapters)).toBe(0);

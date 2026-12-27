@@ -467,7 +467,7 @@ describe('到彼岸：圖載不到', () => {
     $$('.stop')[2].click();
     expect(window.location.hash).toBe('#/ch/3');
   });
-  it('小船的圖載不到，就不顯示（不留破圖）', () => {
+  it('大船的圖載不到，就不顯示（不留破圖）', () => {
     app.go('land');
     $('.river-boat').dispatchEvent(new window.Event('error'));
     expect($('.river-boat').hidden).toBe(true);

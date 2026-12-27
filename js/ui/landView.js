@@ -1,4 +1,4 @@
-// 到彼岸：一條大河，讀完一頁小船就往對岸前進一步。
+// 到彼岸：一條大河，讀完一頁大船就往對岸前進一步。
 // 十二步＝十一頁各一步，加上「比喻配對」；河上的十二朵蓮花就是那十二頁，點了可以過去。
 import { el, button, append, artFigure } from './dom.js';
 import { annotated, sourceToggle } from './sources.js';
@@ -21,7 +21,7 @@ const STOP_LOW = 79;
 const STOP_HIGH = 15;
 const stopTop = (i, steps) => STOP_LOW - ((STOP_LOW - STOP_HIGH) * i) / (steps - 1);
 
-// 小船從上次看到的地方划到現在的位置（這次打開書之後第一次看，就從碼頭划過去）
+// 大船從上次看到的地方划到現在的位置（這次打開書之後第一次看，就從碼頭划過去）
 function boat(ctx, step, steps) {
   const img = el('img', 'river-boat');
   img.src = `assets/art/${BOAT_ART}`;
@@ -37,7 +37,7 @@ function river(ctx, stops, step) {
   const box = append(el('div', 'river'), artFigure(RIVER_ART, RIVER_ALT, 'river-art', { zoom: false }));
   const list = el('ol', 'river-stops');
   stops.forEach((stop, i) => {
-    // 蓮花左右兩岸輪流開，中間留給小船
+    // 蓮花左右兩岸輪流開，中間留給大船
     const b = button(null, `stop ${i % 2 ? 'right' : 'left'}${stop.done ? ' open' : ''}`, () => ctx.go(stop.route));
     b.setAttribute('aria-label', `${stop.name}：${stop.done ? '已經走過，回到這一頁' : '還沒走到，前往這一頁'}`);
     b.setAttribute('style', `top: ${stopTop(i, stops.length).toFixed(1)}%`);
@@ -76,7 +76,7 @@ export function renderLand(root, ctx) {
     page,
     el('p', 'lead', land.lead),
     river(ctx, stops, step),
-    el('p', 'land-count', `小船走了 ${step}／${stops.length} 步　蓮花 ${store.totalLit()}／${TOTAL_LAMPS}`),
+    el('p', 'land-count', `大船走了 ${step}／${stops.length} 步　蓮花 ${store.totalLit()}／${TOTAL_LAMPS}`),
     append(el('section', 'land-story'), el('h2', null, '渡河的比喻'), annotated(land.story.text), sourceToggle(land.story.src, book)),
     append(el('div', 'land-actions'), button('每日照見', 'btn primary', () => go('daily')), button('目錄', 'btn', () => go('toc'))),
     pager(ctx, 'land'),

@@ -112,7 +112,7 @@ describe('點圖放大', () => {
     expect($('.chapter h1').textContent).toBe('空中無色');
   });
 
-  it('到彼岸：河的地圖不能放大（上面有蓮花要點），小船也不能', () => {
+  it('到彼岸：河的地圖不能放大（上面有蓮花要點），大船也不能', () => {
     app.go('land');
     expect($$('.river .zoom-btn')).toHaveLength(0);
     expect($$('.stop')).toHaveLength(12);

@@ -75,7 +75,7 @@ export function createStore(storage) {
     },
     getLast: () => s.last,
 
-    // 「到彼岸」的小船走了幾步：讀完的頁，加上配對完成
+    // 「到彼岸」的大船走了幾步：讀完的頁，加上配對完成
     stopsDone: (chapters) => chapters.filter(isChapterComplete).length + (s.match ? 1 : 0),
 
     reset() {

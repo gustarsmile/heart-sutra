@@ -1,4 +1,4 @@
-// 全書插圖清單：封面、11 頁各一張、十二因緣的表 12 張、「到彼岸」的河與靠岸後的合照（共 26 張），另有一艘去背的小船。
+// 全書插圖清單：封面、11 頁各一張、十二因緣的表 12 張、「到彼岸」的河與靠岸後的合照（共 26 張），另有一艘去背的大船。
 // 新增插圖時，這裡、art-prompts.mjs、chapters.json 的 art 三處要一致。
 export const ART_MANIFEST = [
   'cover.webp',
@@ -29,7 +29,7 @@ export const ART_MANIFEST = [
   'arrive.webp',
 ];
 
-// 去背的小船（原圖是純綠色背景，optimize-art.mjs 把綠色去掉）
+// 去背的大船（原圖是純綠色背景，optimize-art.mjs 把綠色去掉）
 export const BOAT = 'boat.webp';
 
 // 「比喻配對」用的小圖：從哪一張裁、裁哪一塊（原圖 1536×1024 的像素座標，正方形）
@@ -41,5 +41,5 @@ export const THUMBS = [
   { file: 't-medicine.webp', from: 'c07-medicine', x: 20, y: 470, size: 540 },
   { file: 't-gate.webp', from: 'c09-gate', x: 440, y: 300, size: 560 },
   { file: 't-lamp.webp', from: 'c10-dark-room', x: 500, y: 200, size: 480 },
-  { file: 't-boat.webp', from: 'c11-ferry', x: 184, y: 0, size: 1024 },
+  { file: 't-boat.webp', from: 'c11-ferry', x: 395, y: 430, size: 580 },
 ];

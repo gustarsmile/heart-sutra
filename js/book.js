@@ -13,7 +13,7 @@ export async function loadBook(fetchJson = defaultFetchJson) {
   return Object.fromEntries(FILES.map((name, i) => [name, data[i]]));
 }
 
-// 「到彼岸」的小船要走幾步：一頁一步，加上「比喻配對」
+// 「到彼岸」的大船要走幾步：一頁一步，加上「比喻配對」
 export const stopCount = (chapters) => chapters.length + 1;
 
 // 翻頁順序：各頁依序，接著是比喻配對、全文讀誦、全文抄寫，最後到彼岸

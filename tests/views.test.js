@@ -247,7 +247,7 @@ describe('蓮花', () => {
     expect($$('.lamp-row .plain')[2].hidden).toBe(false);
     expect($$('.lamp.lit')).toHaveLength(1);
   });
-  it('一頁全部點開：說一聲，請讀者往下讀，不把人帶到別的頁；小船照樣前進', () => {
+  it('一頁全部點開：說一聲，請讀者往下讀，不把人帶到別的頁；大船照樣前進', () => {
     app.go('ch/3');
     expect($('.lamps-done').hidden).toBe(true);
     $$('.lamp')[0].click(); $$('.lamp')[1].click();
@@ -257,7 +257,7 @@ describe('蓮花', () => {
     expect($$('.lamps-done button, .lamps-done a')).toHaveLength(0);
     expect(window.location.hash).toBe('#/ch/3');
     app.go('land');
-    expect($('.land-count').textContent).toContain('小船走了 1／12 步');
+    expect($('.land-count').textContent).toContain('大船走了 1／12 步');
   });
   it('訊息說的「往下還有什麼」，和那一頁接下來真正的標題一樣（第 8 頁是故事）', () => {
     lightAll();
@@ -630,7 +630,7 @@ describe('比喻配對', () => {
     rightOf(left).click(); // 左邊那一句還選著，直接再點對的就行
     expect(left.disabled).toBe(true);
   });
-  it('八組全對：顯示完成並記錄，列出八個比喻的出處；留在這一頁，小船照樣前進一步', () => {
+  it('八組全對：顯示完成並記錄，列出八個比喻的出處；留在這一頁，大船照樣前進一步', () => {
     app.go('match');
     expect($('.match-done').hidden).toBe(true);
     pairAll();
@@ -642,7 +642,7 @@ describe('比喻配對', () => {
     expect($('.match-done .link')).toBeNull(); // 沒有把人帶去別頁的連結
     expect(window.location.hash).toBe('#/match');
     app.go('land');
-    expect($('.land-count').textContent).toContain('小船走了 1／12 步');
+    expect($('.land-count').textContent).toContain('大船走了 1／12 步');
   });
   it('完成過之後再進來：說明已經完成過，盤面重新開始，可以再玩一次', () => {
     app.go('match');
@@ -715,7 +715,7 @@ describe('到彼岸', () => {
   const stops = () => { app.go('land'); return $$('.stop'); };
   const boatAt = () => Number(/--to:\s*([\d.]+)%/.exec($('.river-boat').getAttribute('style'))[1]);
 
-  it('河上有十二朵蓮花：十一段加上比喻配對，順序和翻頁一樣；還沒開始，小船在這一岸', () => {
+  it('河上有十二朵蓮花：十一段加上比喻配對，順序和翻頁一樣；還沒開始，大船在這一岸', () => {
     app.go('land');
     expect($('.land h1').textContent).toBe('到彼岸');
     expect($('.river-art img').getAttribute('src')).toBe(`assets/art/${RIVER_ART}`);
@@ -724,7 +724,7 @@ describe('到彼岸', () => {
     expect($$('.stop')).toHaveLength(12);
     expect($$('.stop.open')).toHaveLength(0);
     expect($$('.stop').map((s) => s.getAttribute('aria-label'))).toEqual(NAMES.map((n) => `${n}：還沒走到，前往這一頁`));
-    expect($('.land-count').textContent).toBe('小船走了 0／12 步　蓮花 0／34');
+    expect($('.land-count').textContent).toBe('大船走了 0／12 步　蓮花 0／34');
     expect($('.land-complete')).toBeNull();
   });
   it('landStops：開了幾朵，和 state.js 的 stopsDone 算的一致', () => {
@@ -737,7 +737,7 @@ describe('到彼岸', () => {
     expect(open()).toEqual(['諸法空相', '比喻配對']);
     expect(open()).toHaveLength(store.stopsDone(book.chapters));
   });
-  it('走一步，小船就往上（往對岸）一點；十二步走完，在最上面', () => {
+  it('走一步，大船就往上（往對岸）一點；十二步走完，在最上面', () => {
     const at = [];
     app.go('land'); at.push(boatAt());
     for (let no = 1; no <= 11; no += 1) { lightPage(no); app.go('land'); at.push(boatAt()); }
@@ -776,7 +776,7 @@ describe('到彼岸', () => {
     expect($('.land-complete .ann-text').textContent).toBe(book.land.done.text);
     expect($$('.land-complete .src-btn')).toHaveLength(1);
     expect($('.land-ours').textContent).toBe(book.land.ours);
-    expect($('.land-count').textContent).toBe('小船走了 12／12 步　蓮花 34／34');
+    expect($('.land-count').textContent).toBe('大船走了 12／12 步　蓮花 34／34');
     expect($$('.stop.open')).toHaveLength(12);
   });
   it('讀到一半過來看進度：最上面就有「回到」那一頁的按鈕，頁尾的上一頁也是那一頁', () => {
@@ -910,20 +910,20 @@ describe('目錄', () => {
     expect(texts('.toc-chapter .toc-no')).toEqual(['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一']);
     expect(texts('.toc-chapter .toc-sub')).toEqual(book.chapters.map((c) => c.subtitle));
   });
-  it('各頁的進度：點開幾朵；配對完成標「完成」；到彼岸寫小船走了幾步', () => {
+  it('各頁的進度：點開幾朵；配對完成標「完成」；到彼岸寫大船走了幾步', () => {
     const row = (title) => $$('.toc-row').find((r) => r.querySelector('.toc-title').textContent === title);
     store.lightLamp('ch05', 0);
     app.go('toc');
     expect(row('空中無色').querySelector('.toc-mark').textContent).toBe('1／4');
     expect(row('空中無色').querySelector('.toc-mark').classList.contains('done')).toBe(false);
     expect(row('比喻配對').querySelector('.toc-mark')).toBeNull();
-    expect(row('到彼岸').querySelector('.toc-sub').textContent).toBe('小船走了 0／12 步');
+    expect(row('到彼岸').querySelector('.toc-sub').textContent).toBe('大船走了 0／12 步');
     lightPage(5); store.setMatchDone();
     app.go('toc');
     expect(row('空中無色').querySelector('.toc-mark').textContent).toBe('4／4');
     expect(row('空中無色').querySelector('.toc-mark').classList.contains('done')).toBe(true);
     expect(row('比喻配對').querySelector('.toc-mark').textContent).toBe('完成');
-    expect(row('到彼岸').querySelector('.toc-sub').textContent).toBe('小船走了 2／12 步');
+    expect(row('到彼岸').querySelector('.toc-sub').textContent).toBe('大船走了 2／12 步');
   });
 });
 

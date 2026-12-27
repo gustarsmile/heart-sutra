@@ -1,5 +1,5 @@
 // 全文抄寫的紀錄：每個字的筆跡、抄到第幾個字。只存在這台裝置的瀏覽器裡。
-// 和閱讀進度分開存：「清除閱讀進度」不會把抄好的字清掉，抄寫也不算進「到彼岸」的小船。
+// 和閱讀進度分開存：「清除閱讀進度」不會把抄好的字清掉，抄寫也不算進「到彼岸」的大船。
 import { COPY_KEY, COPY_TOTAL } from './config.js';
 import { pack, unpack, isPacked } from './ink.js';
 import { resolveStorage, tryRead, writeJson, removeKey, isPlainObject } from './storage.js';

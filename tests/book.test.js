@@ -53,7 +53,7 @@ describe('頁序', () => {
     expect(prevRoute(chapters, '')).toBeNull();
     expect(prevRoute(chapters, 'about')).toBeNull();
   });
-  it('小船要走 12 步到對岸：一頁一步，加上「比喻配對」', () => {
+  it('大船要走 12 步到對岸：一頁一步，加上「比喻配對」', () => {
     expect(stopCount(chapters)).toBe(12);
   });
 });

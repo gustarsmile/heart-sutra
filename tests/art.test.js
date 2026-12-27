@@ -34,11 +34,11 @@ describe('插圖', () => {
   it('清單＝封面＋每頁一張＋「到彼岸」的河與合照＋十二因緣的十二張，沒有多的', () => {
     expect([...ART_MANIFEST].sort()).toEqual(['cover.webp', RIVER_ART, ARRIVE_ART, ...chapters.map((c) => c.art), ...chainArts].sort());
   });
-  it('清單裡每一張（和小船）都有提示詞（之後才重畫得出來）', () => {
+  it('清單裡每一張（和大船）都有提示詞（之後才重畫得出來）', () => {
     for (const f of [...ART_MANIFEST, BOAT]) expect(PROMPTS[f.replace(/\.webp$/, '')], f).toBeTruthy();
     expect(Object.keys(PROMPTS)).toHaveLength(ART_MANIFEST.length + 1);
   });
-  it('完整提示詞＝畫風前綴＋場景；全書用同一段前綴（小船是去背素材，不加前綴）', () => {
+  it('完整提示詞＝畫風前綴＋場景；全書用同一段前綴（大船是去背素材，不加前綴）', () => {
     for (const [name, p] of Object.entries(PROMPTS)) {
       expect(promptFor(name), name).toBe((name === 'boat' ? '' : PREFIX) + p.scene);
     }
@@ -57,7 +57,7 @@ describe('插圖', () => {
   });
 });
 
-describe('「到彼岸」的小船', () => {
+describe('「到彼岸」的大船', () => {
   it('config.js 和清單寫的是同一張；背景是透明的，船在中間', async () => {
     expect(BOAT).toBe(BOAT_ART);
     const { data, width, height } = await pixels(BOAT);

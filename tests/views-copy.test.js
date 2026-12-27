@@ -363,7 +363,7 @@ describe('全文抄寫和書的其他部分', () => {
     boot({ hash: '#/toc', done: COPY_TOTAL });
     expect(row().querySelector('.toc-mark').classList.contains('done')).toBe(true);
   });
-  it('抄寫不算進小船和蓮花，抄了幾個字也不影響', () => {
+  it('抄寫不算進大船和蓮花，抄了幾個字也不影響', () => {
     boot({ done: 30 });
     expect(store.stopsDone(book.chapters)).toBe(0);
     expect($('.tb-lamps').textContent).toBe('蓮花 0／34');

@@ -518,7 +518,7 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; }
 /* iPhone 長按在字上會變成選字，沒有儲存可以選。圖自己在下面留一塊空白給手指按（要用圖的 padding，不能用外框的） */
 .scroll-saved.blank-below img { padding: 14px 14px 56px; border-radius: 6px; background: #fffdf6; }
 
-/* ── 到彼岸：一條大河，碼頭在下、對岸在上。蓮花開在兩岸，小船走中間 ── */
+/* ── 到彼岸：一條大河，碼頭在下、對岸在上。蓮花開在兩岸，大船走中間 ── */
 .river {
   position: relative;
   aspect-ratio: 2 / 3;

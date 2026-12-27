@@ -74,7 +74,7 @@ describe('出處：書名和作者', () => {
       else for (const name of people(official.byline)) expect(w.who, `${w.title} 漏了 ${name}`).toContain(name);
       checked += 1;
     }
-    expect(checked).toBe(29);
+    expect(checked).toBe(30);
   });
 });
 
@@ -316,7 +316,7 @@ describe('出處：書裡沒有漏掉', () => {
     const direct = new Set(Object.values(SUTRA_NOTES));
     const borrowed = chapters.filter((c) => c.image.src.some((id) => !direct.has(quotes[id].work))).map((c) => c.no);
     borrowed.push(10); // 「千年暗室」是憨山講最後的咒語時說的，不是講「能除一切苦」
-    expect(borrowed.sort((a, b) => a - b)).toEqual([2, 4, 5, 6, 8, 10]);
+    expect(borrowed.sort((a, b) => a - b)).toEqual([2, 4, 5, 6, 8, 10, 11]);
     const silent = borrowed.filter((no) => !/編者借來|不是經文的註解/.test(chapters[no - 1].image.text));
     expect(silent).toEqual([]);
   });

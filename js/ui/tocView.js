@@ -29,7 +29,7 @@ export function renderToc(root, ctx) {
   extra('read', '整部經從頭到尾跟著唸，有注音、拼音和朗讀');
   const copied = copying.count();
   extra('copy', '照著淡淡的楷書，一個字一個字寫', copied ? { text: `${copied}／${COPY_TOTAL}`, done: copied === COPY_TOTAL } : null);
-  extra('land', `小船走了 ${store.stopsDone(chapters)}／${stopCount(chapters)} 步`);
+  extra('land', `大船走了 ${store.stopsDone(chapters)}／${stopCount(chapters)} 步`);
   extra('daily', '讀誦、照見、同行，每天三件小事');
 
   section('其他');
