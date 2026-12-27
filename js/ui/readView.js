@@ -70,7 +70,7 @@ export function renderRead(root, ctx) {
   const marks = marksToggle(ctx, text, lines, { fallback: 'zhuyin' });
   const rounds = createRounds();
   const speak = speakButton(ctx, lines, {
-    recording: ctx.recording,
+    part: ctx.recording?.whole,
     follow: true,
     onBegin: () => rounds.start(),
     onRound: () => {

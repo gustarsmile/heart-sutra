@@ -159,7 +159,7 @@ export function renderChapter(root, ctx, no) {
   const lines = [];
   const lamps = lampsBlock(ch, ctx, lines);
   const marks = marksToggle(ctx, text, lines);
-  const tools = append(el('div', 'sec-tools'), speakButton(ctx, lines), marks.group);
+  const tools = append(el('div', 'sec-tools'), speakButton(ctx, lines, { part: ctx.recording?.chapter(ch.no) }), marks.group);
   append(text, append(el('div', 'sec-head'), el('h2', null, '經文'), tools), marks.note, lamps);
 
   const main = append(

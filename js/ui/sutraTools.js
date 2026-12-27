@@ -16,10 +16,10 @@ function keepInView(node) {
 // 朗讀：lines 是 [{ raw, node }]，一句一句唸，唸到哪一句就把那一句的 node 標成 .speaking。
 // follow：跟著捲動（全文讀誦用；經文頁很短，不必）
 // onBegin：按下去開始唸。onRound：整份唸完一遍，回傳 true 就接著再唸一遍
-// recording：有錄音就放錄音（全文讀誦），放不出來再改用裝置內建的語音
-export function speakButton(ctx, lines, { follow = false, onBegin, onRound, recording = null } = {}) {
-  const { speech } = ctx;
-  let tape = recording?.supported ? recording : null;
+// part：這一頁的錄音（全文或某一段）。有就放錄音，放不出來再改用裝置內建的語音
+export function speakButton(ctx, lines, { follow = false, onBegin, onRound, part = null } = {}) {
+  const { speech, recording } = ctx;
+  let tape = part && recording?.supported ? recording : null;
   if (!tape && !speech.supported) return null;
   const b = button('朗讀', 'btn small btn-speak');
   b.setAttribute('aria-pressed', 'false');
@@ -63,7 +63,7 @@ export function speakButton(ctx, lines, { follow = false, onBegin, onRound, reco
         if (speech.supported) tape = null;
         b.textContent = `錄音放不出來，${tape ? '再試一次' : '改用裝置的聲音'}`;
       },
-    });
+    }, part);
   });
   return b;
 }

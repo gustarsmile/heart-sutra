@@ -51,7 +51,7 @@ function detectEmbedded(win) {
   try { return win.self !== win.top; } catch { return true; }
 }
 
-// recording 是全文讀誦的錄音（js/recording.js），沒有就用裝置內建的語音；
+// recording 是朗讀的錄音（js/recording.js），沒有就用裝置內建的語音；
 // zhuyin 是注音資料（js/data/zhuyin.json），沒有就沒有「標音」開關；prefs、reads、copying 沒給就用不保存的
 export function createApp({
   root, book, store, daily, speech, recording = null, zhuyin = null, prefs = createPrefs(null), reads = createReads(null), copying = createCopying(null),

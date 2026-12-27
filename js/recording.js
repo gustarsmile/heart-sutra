@@ -1,4 +1,4 @@
-// 全文讀誦的錄音：事先錄好的一個 mp3，資料裡寫著每一句從第幾秒開始，所以能唸到哪、亮到哪。
+// 朗讀的錄音：全文讀誦一個 mp3，經文每一頁各一小個。資料裡寫著每一句從第幾秒開始，所以能唸到哪、亮到哪。
 // 放不出來就回報 onFail，由畫面改用瀏覽器內建的語音（speech.js）。錄音怎麼做的見 scripts/read-audio.py。
 import { createWakeLock } from './wakeLock.js';
 
@@ -12,7 +12,7 @@ async function defaultFetchJson(url) {
   return res.json();
 }
 
-// 讀不到也不礙事：回 null，全文讀誦就用瀏覽器內建的語音
+// 讀不到也不礙事：回 null，朗讀就用瀏覽器內建的語音
 export async function loadReading(fetchJson = defaultFetchJson) {
   try {
     const data = await fetchJson(PATH);
@@ -27,6 +27,7 @@ export function createRecording({
 } = {}) {
   const supported = Boolean(reading && makeAudio);
   let audio = null; // 按了朗讀才建立，不按就不下載
+  let track = null; // 正在放哪一段：{ file, lines }
   let playing = false;
   let session = 0; // 每次開始、停止就換一個號碼，晚到的「瀏覽器不讓放」才不會算到下一次頭上
   let line = -1;
@@ -63,7 +64,7 @@ export function createRecording({
 
   function tick() {
     if (!playing) return;
-    const now = reading.lines.filter((l) => l.at <= audio.currentTime + LEAD).length - 1;
+    const now = track.lines.filter((l) => l.at <= audio.currentTime + LEAD).length - 1;
     if (now < 0 || now === line) return;
     line = now;
     cb.onStart?.(now);
@@ -94,7 +95,7 @@ export function createRecording({
       start();
     });
     a.preload = 'auto';
-    a.src = reading.file;
+    a.src = track.file;
     return a;
   }
 
@@ -105,9 +106,12 @@ export function createRecording({
 
   // onReady：開始出聲。onStart(i)：唸到第 i 句。onRound：整份唸完一遍，回傳 true 就從頭再唸。
   // onEnd：停了（唸完、中途停止、放不出來都會說）。onFail：放不出來，在 onEnd 之後
-  function play(handlers = {}) {
+  // part：只放某一頁（chapter(no) 給的），不給就是全文
+  function play(handlers = {}, part = reading) {
     if (!supported) return;
     stop();
+    if (track !== part) audio = null;
+    track = part;
     session += 1;
     playing = true;
     cb = handlers;
@@ -119,5 +123,5 @@ export function createRecording({
     start();
   }
 
-  return { supported, play, stop, isPlaying: () => playing };
+  return { supported, play, stop, isPlaying: () => playing, whole: reading, chapter: (no) => reading?.chapters?.[no - 1] ?? null };
 }

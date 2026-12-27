@@ -868,12 +868,43 @@ describe('全文讀誦：放錄音', () => {
     expect(recording.isPlaying()).toBe(false);
     expect(fake.audio.paused).toBe(true);
   });
-  it('瀏覽器沒有內建語音（有些 App 裡開的網頁），全文讀誦照樣可以聽；經文頁沒有朗讀', () => {
+  it('瀏覽器沒有內建語音（有些 App 裡開的網頁），照樣可以聽', () => {
     start();
     expect(btn()).toBeTruthy();
     expect($('[data-action="read-min-3"]')).toBeTruthy();
     app.go('ch/3');
-    expect(btn()).toBeNull();
+    expect(btn()).toBeTruthy();
+  });
+  // 2026-12-27 書的主人：「經文頁也換成男聲1」
+  it('經文頁也放同一個聲音，只放那一頁的那一段；唸到哪一句亮哪一句，唸完就停，不算一遍', () => {
+    const { speech, spoken } = fakeSpeech();
+    start({ speech });
+    app.go('ch/5');
+    btn().click();
+    fake.audio.ready();
+    expect(fake.audio.src).toBe(reading.chapters[4].file);
+    expect(btn().textContent).toBe('停止朗讀');
+    fake.audio.at(reading.chapters[4].lines[1].at + 0.1);
+    expect(texts('.lamp-row.speaking .raw')).toEqual(['無眼、耳、鼻、舌、身、意；']);
+    fake.audio.end();
+    expect(btn().textContent).toBe('朗讀');
+    expect($$('.lamp-row.speaking')).toHaveLength(0);
+    expect(spoken).toHaveLength(0);
+    expect(reads.total()).toBe(0);
+    btn().click();
+    app.go('ch/6');
+    expect(recording.isPlaying()).toBe(false);
+    btn().click();
+    expect(fake.audio.src).toBe(reading.chapters[5].file);
+  });
+  it('經文頁的錄音放不出來，一樣再按一次改用裝置的語音', () => {
+    const { speech, spoken } = fakeSpeech();
+    start({ speech });
+    app.go('ch/4');
+    btn().click();
+    fake.audio.fail();
+    btn().click();
+    expect(spoken.map((u) => u.text)).toEqual(book.chapters[3].items.map((it) => it.raw));
   });
   it('錄音放不出來：按鈕寫清楚，再按一次改用裝置的語音', () => {
     const { speech, spoken } = fakeSpeech();
@@ -899,7 +930,8 @@ describe('全文讀誦：放錄音', () => {
   });
   it('關於本書寫明：錄音是 AI 合成的，不是真人，也不是法師', () => {
     app.go('about');
-    expect($('.about').textContent).toMatch(/「全文讀誦」的朗讀是先錄好的，聲音由 AI 合成，不是真人/);
+    expect($('.about').textContent).toMatch(/朗讀是先錄好的，聲音由 AI 合成，不是真人，也不是法師/);
+    expect($('.about').textContent).not.toContain('經文頁的朗讀使用');
   });
 });
 

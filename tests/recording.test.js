@@ -29,6 +29,20 @@ describe('錄音的資料（js/data/reading.json）', () => {
     expect(Math.abs((size * 8) / 64000 - data.seconds)).toBeLessThan(1);
     expect(size).toBeLessThan(1.3 * 1024 * 1024);
   });
+  it('每一頁經文各有一小段錄音：字和那一頁一樣，檔案在，長度對，不到 250 KB', () => {
+    const { chapters } = loadBookFromDisk();
+    expect(data.chapters).toHaveLength(chapters.length);
+    data.chapters.forEach((part, k) => {
+      expect(part.lines.map((l) => l.raw)).toEqual(chapters[k].items.map((it) => it.raw.replaceAll('、', '')));
+      expect(part.lines[0].at, part.file).toBeLessThan(0.5); // 一按就出聲
+      part.lines.forEach((l, i) => { if (i) expect(l.at, l.raw).toBeGreaterThan(part.lines[i - 1].at + 1); });
+      expect(part.lines.at(-1).at).toBeLessThan(part.seconds);
+      const { size } = statSync(part.file);
+      expect(Math.abs((size * 8) / 64000 - part.seconds), part.file).toBeLessThan(0.5);
+      expect(size).toBeLessThan(250 * 1024);
+    });
+    expect(new Set(data.chapters.map((c) => c.file)).size).toBe(chapters.length);
+  });
   it('loadReading：讀得到就給資料，讀不到或格式不對就是 null', async () => {
     expect((await loadReading(fetchJsonFromDisk)).lines).toHaveLength(34);
     expect(await loadReading(async () => { throw new Error('404'); })).toBeNull();
@@ -54,6 +68,26 @@ describe('createRecording：放錄音', () => {
     fake.audio.ready();
     for (const t of [0, 0.3, 2, 4.7, 4.9, 6, 9.6, 12]) fake.audio.at(t);
     expect(log).toEqual(['ready', 0, 1, 2]);
+  });
+  it('也可以只放某一頁的那一段；換了檔案，上一個檔晚到的事件不理它', () => {
+    const part = { file: 'p2.mp3', seconds: 9, lines: [{ raw: '丁', at: 0.1 }, { raw: '戊', at: 4 }] };
+    const fake = fakeAudio();
+    const rec = createRecording({ reading: { ...reading, chapters: [null, part] }, makeAudio: fake.makeAudio, awake: { on() {}, off() {} } });
+    expect(rec.chapter(2)).toBe(part);
+    expect(rec.chapter(1)).toBeNull();
+    expect(rec.chapter(9)).toBeNull();
+    const log = [];
+    rec.play({ onStart: (i) => log.push(i) });
+    rec.play({ onStart: (i) => log.push(i), onEnd: () => log.push('end') }, part);
+    expect(fake.made.map((a) => a.src)).toEqual(['a.mp3', 'p2.mp3']);
+    expect(fake.made[0].paused).toBe(true);
+    fake.made[0].at(9.6);
+    fake.made[0].fail();
+    fake.made[1].at(4.2);
+    fake.made[1].end();
+    expect(log).toEqual([1, 'end']);
+    rec.play({}, part);
+    expect(fake.made).toHaveLength(2); // 同一段再聽一次，不重新下載
   });
   it('放完就停；onRound 說再一遍，就從頭再放', () => {
     const { fake, rec, log, handlers } = setup();
